@@ -1,100 +1,221 @@
 <template>
-  <view class="page">
-    <view class="hero">
-      <view>
-        <text class="eyebrow">数字祠堂</text>
-        <text class="title">祖先在哪里</text>
-        <text class="summary">先在家中备好离线寻根包，再进山寻墓。</text>
+  <view class="xg-page home-page" :class="{ 'care-mode': uiStore.careMode }">
+    <!-- 顶部品牌与大字切换 -->
+    <view class="masthead">
+      <view class="brand">
+        <view class="xg-seal brand-seal">根</view>
+        <view class="brand-text">
+          <text class="brand-title">寻根</text>
+          <text class="brand-sub">留住先辈足迹，归途不再迷失</text>
+        </view>
       </view>
-      <button v-if="!isLogined" class="login-button" @click="toLogin">登录</button>
-    </view>
-
-    <view class="network-strip" :class="{ offline: familyStore.isOffline }">
-      <text>{{ familyStore.isOffline ? '当前无网络：已启用本地优先模式' : '当前在线：可同步离线包' }}</text>
-    </view>
-
-    <view class="family-row">
-      <picker
-        class="family-picker"
-        mode="selector"
-        :range="familyNames"
-        :value="currentFamilyIndex"
-        @change="changeFamily"
+      <view
+        class="xg-care-toggle"
+        :class="{ active: uiStore.careMode }"
+        @click="uiStore.toggleCareMode(true)"
       >
-        <view class="picker-content">
-          <text class="picker-label">当前家族圈</text>
-          <text class="picker-value">{{ currentFamily?.name || '请选择家族圈' }}</text>
-        </view>
-      </picker>
-      <button class="manage-button" @click="toFamily">管理</button>
-    </view>
-
-    <view v-if="!isLogined" class="empty-block">
-      <text class="empty-title">登录后同步家族数据</text>
-      <text class="empty-desc">微信授权后即可创建家族圈、录入墓地，并下载离线寻根包。</text>
-    </view>
-
-    <view v-else-if="!currentFamily" class="empty-block">
-      <text class="empty-title">还没有家族圈</text>
-      <text class="empty-desc">先创建家族或输入邀请码加入，再开始共建数字祠堂。</text>
-      <button class="primary-button" @click="toFamily">去创建家族</button>
-    </view>
-
-    <view v-else class="ancestor-list">
-      <view class="section-title">
-        <text>先辈档案</text>
-        <button class="text-button" @click="toAddGrave">新增墓地</button>
+        {{ uiStore.careMode ? '标准字' : '大字版' }}
       </view>
+    </view>
 
-      <view v-if="!ancestors.length" class="empty-block compact">
-        <text class="empty-title">暂无先辈档案</text>
-        <text class="empty-desc">录入墓地坐标、照片与语音路引后，家人即可离线寻路。</text>
-      </view>
+    <!-- 仅在断网时提示离线状态 -->
+    <view v-if="familyStore.isOffline" class="offline-banner">
+      <view class="status-dot dot-warn" />
+      <text class="offline-text">当前无网络，已自动切换至本地离线档案</text>
+    </view>
 
-      <view v-for="ancestor in ancestors" :key="ancestor.id" class="ancestor-card">
-        <view class="ancestor-main" @click="toRadar(ancestor.id)">
-          <view class="ancestor-name-line">
-            <text class="ancestor-name">{{ ancestor.name }}</text>
-            <text class="years">{{ formatYears(ancestor) }}</text>
-          </view>
-          <text class="life-summary">{{ ancestor.lifeSummary || '尚未录入生平摘要' }}</text>
-          <view class="grave-meta">
-            <text>打卡 {{ ancestor.checkins?.length || 0 }} 次</text>
-            <text v-if="ancestor.grave">
-              坐标 {{ ancestor.grave.latitude.toFixed(6) }},
-              {{ ancestor.grave.longitude.toFixed(6) }}
-            </text>
-            <text v-else>待录入墓地坐标</text>
+    <!-- 未登录：简约引导卡 -->
+    <view v-if="!isLogined" class="xg-card welcome-card">
+      <text class="welcome-title">为家族留下一份带得进山的记忆</text>
+      <text class="welcome-desc">
+        在有网时与家人共建先辈档案并下载离线包，进山无信号也能通过罗盘与照片准确找到先辈长眠处。
+      </text>
+
+      <view class="guide-steps">
+        <view class="guide-step">
+          <text class="step-num">1</text>
+          <view class="step-body">
+            <text class="step-title">共建家族圈</text>
+            <text class="step-desc">创建家族或输入 6 位邀请码，与家人共享档案</text>
           </view>
         </view>
+        <view class="guide-step">
+          <text class="step-num">2</text>
+          <view class="step-body">
+            <text class="step-title">记下位置与路引</text>
+            <text class="step-desc">记录先辈生平、墓地位置、实景照片与口述路引</text>
+          </view>
+        </view>
+        <view class="guide-step">
+          <text class="step-num">3</text>
+          <view class="step-body">
+            <text class="step-title">离线进山寻路</text>
+            <text class="step-desc">出行前一键备好离线包，山林无信号照常导航</text>
+          </view>
+        </view>
+      </view>
 
-        <view class="card-actions">
-          <view class="sync-state" :class="syncStateClass(currentFamily.id)">
-            {{ syncStateText(currentFamily.id) }}
+      <button class="xg-btn-primary welcome-cta" @click="toLogin">微信一键登录</button>
+    </view>
+
+    <!-- 已登录但尚未加入家族圈 -->
+    <view v-else-if="!currentFamily" class="xg-card empty-card">
+      <text class="empty-title">开启您的家族数字祠堂</text>
+      <text class="empty-desc">
+        先创建一个属于您的家族圈，或者输入家人分享的 6 位邀请码加入。
+      </text>
+      <view class="empty-actions">
+        <button class="xg-btn-primary" @click="toFamily">创建或加入家族</button>
+      </view>
+    </view>
+
+    <!-- 已登录且已选择家族 -->
+    <template v-else>
+      <!-- 家族切换 + 统一离线寻根包卡 -->
+      <view class="xg-card family-hub">
+        <view class="hub-top">
+          <picker
+            class="family-picker"
+            mode="selector"
+            :range="familyNames"
+            :value="currentFamilyIndex"
+            @change="changeFamily"
+          >
+            <view class="picker-inner">
+              <text class="picker-caption">当前家族圈</text>
+              <view class="picker-name-row">
+                <text class="picker-name">{{ currentFamily.name }}</text>
+                <text v-if="familyStore.families.length > 1" class="picker-arrow">▾</text>
+              </view>
+            </view>
+          </picker>
+          <button class="manage-chip" @click="toFamily">管理</button>
+        </view>
+
+        <view class="hub-divider" />
+
+        <view class="offline-row">
+          <view class="offline-info">
+            <view class="offline-title-line">
+              <view class="status-dot" :class="syncDotClass" />
+              <text class="offline-status">{{ syncHeadline }}</text>
+            </view>
+            <text class="offline-sub">{{ syncSubtitle }}</text>
           </view>
           <button
-            class="sync-button"
-            :loading="isSyncing(currentFamily.id)"
-            :disabled="isSyncing(currentFamily.id) || familyStore.isOffline"
-            @click.stop="syncOfflinePacket(currentFamily.id)"
+            class="sync-chip"
+            :class="{ ready: currentSyncState === 'localized' }"
+            :loading="isSyncing"
+            :disabled="isSyncing || familyStore.isOffline"
+            @click="syncOfflinePacket"
           >
-            {{ syncButtonText(currentFamily.id) }}
+            {{ syncButtonLabel }}
           </button>
         </view>
+
+        <view v-if="isSyncing" class="sync-progress-track">
+          <view class="sync-progress-fill" :style="{ width: `${currentSyncProgress}%` }" />
+        </view>
       </view>
-    </view>
+
+      <!-- 搜索框（档案较多时显示，方便快速查找） -->
+      <view v-if="ancestors.length >= 3" class="search-bar">
+        <input
+          v-model="keyword"
+          class="search-input"
+          placeholder="搜索先辈姓名、山名地点或备注"
+          confirm-type="search"
+        />
+        <text v-if="keyword" class="search-clear" @click="keyword = ''">清空</text>
+      </view>
+
+      <!-- 先辈名录区 -->
+      <view class="section-bar">
+        <text class="section-title">先辈名录（{{ filteredAncestors.length }}）</text>
+        <button class="add-chip" @click="toAddGrave">+ 录入先辈</button>
+      </view>
+
+      <view v-if="!ancestors.length" class="xg-card empty-card compact">
+        <text class="empty-title">还没有先辈档案</text>
+        <text class="empty-desc">
+          录入先辈姓名、墓地位置、照片和语音路引，家人随时可查看并离线寻路。
+        </text>
+        <view class="empty-actions">
+          <button class="xg-btn-primary" @click="toAddGrave">录入第一位先辈</button>
+        </view>
+      </view>
+
+      <view v-else-if="!filteredAncestors.length" class="xg-card empty-card compact">
+        <text class="empty-title">未找到匹配的先辈档案</text>
+        <text class="empty-desc">换个姓名或地点关键词试试看。</text>
+      </view>
+
+      <view v-else class="ancestor-list">
+        <view
+          v-for="ancestor in filteredAncestors"
+          :key="ancestor.id"
+          class="xg-card ancestor-card"
+        >
+          <view class="card-body" @click="toDetail(ancestor.id)">
+            <view class="card-top">
+              <view class="surname-badge">{{ getSurname(ancestor.name) }}</view>
+              <view class="card-heading">
+                <view class="name-row">
+                  <text class="ancestor-name">{{ ancestor.name }}</text>
+                  <text class="years-badge">{{ formatYears(ancestor) }}</text>
+                </view>
+                <text class="location-line">{{ formatLocation(ancestor) }}</text>
+              </view>
+            </view>
+
+            <text v-if="ancestor.lifeSummary" class="life-summary ellipsis-2">
+              {{ ancestor.lifeSummary }}
+            </text>
+
+            <view v-if="hasMetaTags(ancestor)" class="tag-row">
+              <text v-if="ancestor.media?.images?.length" class="meta-tag">
+                实景照 {{ ancestor.media.images.length }} 张
+              </text>
+              <text v-if="ancestor.media?.voice" class="meta-tag">语音路引</text>
+              <text v-if="ancestor.checkins?.length" class="meta-tag gold">
+                已祭扫 {{ ancestor.checkins.length }} 次
+              </text>
+            </view>
+          </view>
+
+          <view class="card-footer">
+            <button class="card-btn secondary" @click="toDetail(ancestor.id)">查看档案</button>
+            <button
+              v-if="ancestor.grave"
+              class="card-btn primary"
+              @click="toRadar(ancestor.id)"
+            >
+              去寻路
+            </button>
+            <button v-else class="card-btn secondary" @click="toEditAncestor(ancestor.id)">
+              补充位置
+            </button>
+          </view>
+        </view>
+      </view>
+    </template>
   </view>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { useFamilyStore } from '@/store/family'
+import { useUiStore } from '@/store/ui'
 import { useUserStore } from '@/store/user'
+import { getAccuracyLabel } from '@/utils/geo'
 import type { Ancestor } from '@/types/ancestor'
 
 const userStore = useUserStore()
 const familyStore = useFamilyStore()
+const uiStore = useUiStore()
+
+const keyword = ref('')
 
 const isLogined = computed(() => userStore.isLogined)
 const currentFamily = computed(() => familyStore.currentFamily)
@@ -103,6 +224,103 @@ const familyNames = computed(() => familyStore.families.map((family) => family.n
 const currentFamilyIndex = computed(() => {
   const index = familyStore.families.findIndex((family) => family.id === familyStore.currentFamilyId)
   return index >= 0 ? index : 0
+})
+
+const filteredAncestors = computed(() => {
+  const q = keyword.value.trim().toLowerCase()
+  if (!q) {
+    return ancestors.value
+  }
+  return ancestors.value.filter((item) => {
+    const text = [item.name, item.lifeSummary, item.grave?.address, item.birthYear, item.deathYear]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase()
+    return text.includes(q)
+  })
+})
+
+const currentSyncState = computed(() =>
+  currentFamily.value ? familyStore.getSyncState(currentFamily.value.id) : 'none',
+)
+const currentSyncProgress = computed(() =>
+  currentFamily.value ? familyStore.syncProgress[currentFamily.value.id] || 0 : 0,
+)
+const isSyncing = computed(() => currentSyncState.value === 'syncing')
+
+const syncDotClass = computed(() => {
+  if (currentSyncState.value === 'localized') {
+    return 'dot-ready'
+  }
+  if (currentSyncState.value === 'stale' || currentSyncState.value === 'failed') {
+    return 'dot-warn'
+  }
+  return 'dot-idle'
+})
+
+const formatSyncTime = (iso?: string) => {
+  if (!iso) {
+    return ''
+  }
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) {
+    return ''
+  }
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const now = new Date()
+  const sameDay =
+    date.getFullYear() === now.getFullYear() &&
+    date.getMonth() === now.getMonth() &&
+    date.getDate() === now.getDate()
+  if (sameDay) {
+    return `今日 ${pad(date.getHours())}:${pad(date.getMinutes())} 同步`
+  }
+  return `${date.getMonth() + 1}月${date.getDate()}日 同步`
+}
+
+const syncHeadline = computed(() => {
+  if (currentSyncState.value === 'syncing') {
+    return `正在准备离线包 ${currentSyncProgress.value}%`
+  }
+  if (currentSyncState.value === 'localized') {
+    return '进山离线包已备妥'
+  }
+  if (currentSyncState.value === 'stale') {
+    return '家族档案有更新'
+  }
+  if (currentSyncState.value === 'failed') {
+    return '上次离线包下载未完成'
+  }
+  return '进山前建议先下载离线包'
+})
+
+const syncSubtitle = computed(() => {
+  if (!currentFamily.value) {
+    return ''
+  }
+  if (currentSyncState.value === 'localized') {
+    const timeText = formatSyncTime(familyStore.getLastSyncedAt(currentFamily.value.id))
+    return timeText
+      ? `${timeText} · 含 ${ancestors.value.length} 份档案，断网可用`
+      : `含 ${ancestors.value.length} 份档案，断网可用`
+  }
+  if (currentSyncState.value === 'stale') {
+    return '建议在有网时更新，确保山林中查看最新位置与照片'
+  }
+  return '下载后照片、语音路引与坐标均存至手机本地'
+})
+
+const syncButtonLabel = computed(() => {
+  if (isSyncing.value) {
+    return '下载中'
+  }
+  if (currentSyncState.value === 'localized') {
+    return '更新'
+  }
+  if (currentSyncState.value === 'stale') {
+    return '立即更新'
+  }
+  return '一键下载'
 })
 
 onShow(async () => {
@@ -121,51 +339,53 @@ const changeFamily = async (event: any) => {
   if (!family) {
     return
   }
+  keyword.value = ''
   familyStore.setCurrentFamily(family.id)
   await familyStore.fetchAncestors(family.id)
 }
 
-const syncStateText = (familyId: string) => {
-  const state = familyStore.getSyncState(familyId)
-  const progress = familyStore.syncProgress[familyId] || 0
-  const map = {
-    none: '未同步',
-    syncing: `同步中 ${progress}%`,
-    localized: '已加密本地化',
-    stale: '有云端更新',
-    failed: '同步失败',
+const syncOfflinePacket = async () => {
+  if (!currentFamily.value) {
+    return
   }
-  return map[state]
-}
-
-const syncStateClass = (familyId: string) => familyStore.getSyncState(familyId)
-
-const isSyncing = (familyId: string) => familyStore.getSyncState(familyId) === 'syncing'
-
-const syncButtonText = (familyId: string) =>
-  familyStore.getSyncState(familyId) === 'localized' ? '重新同步' : '同步离线寻根包'
-
-const syncOfflinePacket = async (familyId: string) => {
   try {
-    await familyStore.downloadOfflinePacket(familyId)
+    await familyStore.downloadOfflinePacket(currentFamily.value.id)
     uni.showToast({
-      title: '离线包已就绪',
+      title: '离线包已备妥',
       icon: 'success',
     })
   } catch (error: any) {
     uni.showToast({
-      title: error?.message || '同步失败',
+      title: error?.message || '下载失败，请稍后重试',
       icon: 'none',
     })
   }
 }
 
+const getSurname = (name?: string) => {
+  const clean = (name || '').trim()
+  return clean ? clean.slice(0, 1) : '祖'
+}
+
 const formatYears = (ancestor: Ancestor) => {
   if (!ancestor.birthYear && !ancestor.deathYear) {
-    return '生平待补'
+    return '生卒年未填'
   }
-  return `${ancestor.birthYear || '?'} - ${ancestor.deathYear || '?'}`
+  return `${ancestor.birthYear || '?'} — ${ancestor.deathYear || '?'}`
 }
+
+const formatLocation = (ancestor: Ancestor) => {
+  if (!ancestor.grave) {
+    return '暂未记录墓地位置'
+  }
+  if (ancestor.grave.address) {
+    return ancestor.grave.address
+  }
+  return getAccuracyLabel(ancestor.grave.accuracy)
+}
+
+const hasMetaTags = (ancestor: Ancestor) =>
+  Boolean(ancestor.media?.images?.length || ancestor.media?.voice || ancestor.checkins?.length)
 
 const toLogin = () => {
   uni.navigateTo({
@@ -180,108 +400,210 @@ const toFamily = () => {
 }
 
 const toAddGrave = () => {
+  familyStore.clearEditingAncestor()
   uni.switchTab({
     url: '/pages/grave/add',
   })
 }
 
+const toEditAncestor = (ancestorId: string) => {
+  familyStore.setEditingAncestor(ancestorId)
+  uni.switchTab({
+    url: '/pages/grave/add',
+  })
+}
+
+const toDetail = (ancestorId: string) => {
+  familyStore.setCurrentAncestor(ancestorId)
+  uni.navigateTo({
+    url: `/pages/grave/detail?ancestor_id=${encodeURIComponent(ancestorId)}`,
+  })
+}
+
 const toRadar = (ancestorId: string) => {
   familyStore.setCurrentAncestor(ancestorId)
-  uni.switchTab({
-    url: '/pages/grave/radar',
+  uni.navigateTo({
+    url: `/pages/grave/radar?ancestor_id=${encodeURIComponent(ancestorId)}`,
   })
 }
 </script>
 
 <style lang="scss" scoped>
-.page {
-  min-height: 100vh;
-  padding: 18px 16px 28px;
-  background: linear-gradient(180deg, #eef4ee 0%, #f8f3ea 42%, #f4eadb 100%);
-  box-sizing: border-box;
+.masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 2px 16px;
 }
 
-.hero {
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.brand-seal {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  font-size: 20px;
+  border-radius: 10px;
+}
+
+.brand-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.brand-title,
+.brand-sub {
+  display: block;
+}
+
+.brand-title {
+  color: var(--xg-ink);
+  font-size: var(--xg-fs-xl);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 2px;
+}
+
+.brand-sub {
+  margin-top: 3px;
+  color: var(--xg-ink-3);
+  font-size: var(--xg-fs-xs);
+  line-height: 1.4;
+}
+
+.offline-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  background: var(--xg-seal-soft);
+  border: 1px solid rgba(169, 63, 46, 0.2);
+  border-radius: var(--xg-radius-sm);
+}
+
+.offline-text {
+  color: var(--xg-seal);
+  font-size: var(--xg-fs-sm);
+  font-weight: 600;
+}
+
+.status-dot {
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.dot-ready {
+  background: #2f7d57;
+}
+
+.dot-warn {
+  background: #c56a2d;
+}
+
+.dot-idle {
+  background: #a09689;
+}
+
+/* 未登录引导卡 */
+.welcome-card {
+  padding: 24px 20px;
+}
+
+.welcome-title,
+.welcome-desc {
+  display: block;
+}
+
+.welcome-title {
+  color: var(--xg-ink);
+  font-size: var(--xg-fs-lg);
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.welcome-desc {
+  margin-top: 10px;
+  color: var(--xg-ink-2);
+  font-size: var(--xg-fs-sm);
+  line-height: 1.7;
+}
+
+.guide-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--xg-border);
+}
+
+.guide-step {
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 20px 0 14px;
+  gap: 12px;
 }
 
-.hero > view {
+.step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  color: var(--xg-primary);
+  font-size: var(--xg-fs-sm);
+  font-weight: 700;
+  background: var(--xg-primary-soft);
+  border-radius: 50%;
+}
+
+.step-body {
   flex: 1;
   min-width: 0;
 }
 
-.eyebrow,
-.title,
-.summary {
+.step-title,
+.step-desc {
   display: block;
 }
 
-.eyebrow {
-  color: #9d6a38;
-  font-size: 12px;
-  font-weight: 700;
+.step-title {
+  color: var(--xg-ink);
+  font-size: var(--xg-fs-base);
+  font-weight: 600;
 }
 
-.title {
-  margin-top: 6px;
-  color: #30241c;
-  font-size: 27px;
-  font-weight: 800;
-  line-height: 1.2;
+.step-desc {
+  margin-top: 2px;
+  color: var(--xg-ink-3);
+  font-size: var(--xg-fs-xs);
+  line-height: 1.55;
 }
 
-.summary {
-  margin-top: 8px;
-  color: #7c6d5f;
-  font-size: 13px;
-  line-height: 1.65;
+.welcome-cta {
+  margin-top: 22px;
 }
 
-.login-button,
-.manage-button,
-.primary-button,
-.sync-button,
-.text-button {
-  border-radius: 8px;
+/* 家族与离线包中心卡 */
+.family-hub {
+  padding: 16px;
 }
 
-.login-button {
-  flex: 0 0 74px;
-  width: 74px;
-  height: 36px;
-  margin: 0;
-  color: #fff8ed;
-  font-size: 13px;
-  background: #7a5635;
-}
-
-.network-strip {
-  padding: 10px 12px;
-  color: #614731;
-  font-size: 12px;
-  line-height: 1.5;
-  background: #efe0c6;
-  border-radius: 8px;
-}
-
-.network-strip text {
-  display: block;
-}
-
-.network-strip.offline {
-  color: #fff8ed;
-  background: #8e3d24;
-}
-
-.family-row {
+.hub-top {
   display: flex;
-  align-items: stretch;
-  gap: 10px;
-  margin-top: 14px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .family-picker {
@@ -289,57 +611,176 @@ const toRadar = (ancestorId: string) => {
   min-width: 0;
 }
 
-.picker-content {
-  min-height: 58px;
-  padding: 12px;
-  background: #fffaf2;
-  border: 1px solid rgba(122, 86, 53, 0.12);
-  border-radius: 8px;
-}
-
-.picker-label,
-.picker-value {
+.picker-caption {
   display: block;
+  color: var(--xg-ink-3);
+  font-size: var(--xg-fs-xs);
 }
 
-.picker-label {
-  color: #a08b75;
-  font-size: 11px;
+.picker-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
 }
 
-.picker-value {
-  margin-top: 5px;
+.picker-name {
   overflow: hidden;
-  color: #392a20;
-  font-size: 16px;
+  color: var(--xg-ink);
+  font-size: var(--xg-fs-lg);
   font-weight: 700;
-  line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.manage-button {
-  flex: 0 0 74px;
-  width: 74px;
-  height: 58px;
+.picker-arrow {
+  color: var(--xg-ink-3);
+  font-size: var(--xg-fs-sm);
+}
+
+.manage-chip {
+  flex: 0 0 auto;
+  height: var(--xg-btn-sm-h);
   margin: 0;
-  color: #7a5635;
-  font-size: 13px;
-  background: #fffaf2;
-  border: 1px solid rgba(122, 86, 53, 0.14);
+  padding: 0 14px;
+  color: var(--xg-primary);
+  font-size: var(--xg-fs-sm);
+  background: var(--xg-primary-soft);
+  border-radius: var(--xg-radius-sm);
 }
 
-.empty-block {
-  margin-top: 18px;
-  padding: 24px 18px;
+.hub-divider {
+  height: 1px;
+  margin: 14px 0;
+  background: var(--xg-border);
+}
+
+.offline-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.offline-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.offline-title-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.offline-status {
+  color: var(--xg-ink);
+  font-size: var(--xg-fs-sm);
+  font-weight: 600;
+}
+
+.offline-sub {
+  display: block;
+  margin-top: 4px;
+  color: var(--xg-ink-3);
+  font-size: var(--xg-fs-xs);
+  line-height: 1.5;
+}
+
+.sync-chip {
+  flex: 0 0 auto;
+  height: var(--xg-btn-sm-h);
+  margin: 0;
+  padding: 0 14px;
+  color: var(--xg-white);
+  font-size: var(--xg-fs-sm);
+  background: var(--xg-primary);
+  border-radius: var(--xg-radius-sm);
+}
+
+.sync-chip.ready {
+  color: var(--xg-primary);
+  background: var(--xg-primary-soft);
+}
+
+.sync-progress-track {
+  width: 100%;
+  height: 4px;
+  margin-top: 12px;
+  overflow: hidden;
+  background: var(--xg-surface-muted);
+  border-radius: 999px;
+}
+
+.sync-progress-fill {
+  height: 100%;
+  background: var(--xg-primary);
+  border-radius: 999px;
+  transition: width 0.2s ease;
+}
+
+/* 搜索栏 */
+.search-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 0 14px;
+  height: var(--xg-input-h);
+  background: var(--xg-surface);
+  border: 1px solid var(--xg-border);
+  border-radius: var(--xg-radius-sm);
+}
+
+.search-input {
+  flex: 1;
+  height: 100%;
+  font-size: var(--xg-fs-base);
+}
+
+.search-clear {
+  flex: 0 0 auto;
+  color: var(--xg-ink-3);
+  font-size: var(--xg-fs-sm);
+  padding: 4px 6px;
+}
+
+/* 分区标题 */
+.section-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 20px;
+  margin-bottom: 12px;
+}
+
+.section-title {
+  color: var(--xg-ink);
+  font-size: var(--xg-fs-md);
+  font-weight: 700;
+}
+
+.add-chip {
+  flex: 0 0 auto;
+  height: var(--xg-btn-sm-h);
+  margin: 0;
+  padding: 0 14px;
+  color: var(--xg-primary);
+  font-size: var(--xg-fs-sm);
+  background: var(--xg-surface);
+  border: 1px solid var(--xg-border-strong);
+  border-radius: 999px;
+}
+
+/* 空状态 */
+.empty-card {
+  padding: 28px 20px;
   text-align: center;
-  background: #fffaf2;
-  border: 1px dashed rgba(122, 86, 53, 0.22);
-  border-radius: 8px;
 }
 
-.empty-block.compact {
-  padding: 18px;
+.empty-card.compact {
+  padding: 24px 18px;
 }
 
 .empty-title,
@@ -348,156 +789,145 @@ const toRadar = (ancestorId: string) => {
 }
 
 .empty-title {
-  color: #38281e;
-  font-size: 16px;
+  color: var(--xg-ink);
+  font-size: var(--xg-fs-md);
   font-weight: 700;
 }
 
 .empty-desc {
   margin-top: 8px;
-  color: #857361;
-  font-size: 13px;
-  line-height: 1.7;
+  color: var(--xg-ink-2);
+  font-size: var(--xg-fs-sm);
+  line-height: 1.65;
 }
 
-.primary-button {
-  width: 160px;
-  height: 40px;
+.empty-actions {
   margin-top: 18px;
-  color: #fff8ed;
-  font-size: 14px;
-  background: #7a5635;
 }
 
+/* 先辈卡片 */
 .ancestor-list {
-  margin-top: 18px;
-}
-
-.section-title {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  color: #30241c;
-  font-size: 18px;
-  font-weight: 800;
-}
-
-.section-title > text {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.text-button {
-  flex: 0 0 94px;
-  width: 94px;
-  height: 34px;
-  margin: 0;
-  color: #7a5635;
-  font-size: 13px;
-  background: transparent;
-  border: 1px solid rgba(122, 86, 53, 0.18);
+  flex-direction: column;
+  gap: 14px;
 }
 
 .ancestor-card {
-  margin-top: 12px;
-  padding: 16px;
+  padding: 0;
   overflow: hidden;
-  background: #fffaf2;
-  border: 1px solid rgba(122, 86, 53, 0.12);
-  border-radius: 8px;
-  box-shadow: 0 8px 20px rgba(88, 63, 39, 0.06);
 }
 
-.ancestor-main {
-  min-width: 0;
+.card-body {
+  padding: var(--xg-card-pad);
 }
 
-.ancestor-name-line {
+.card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.surname-badge {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  justify-content: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  color: var(--xg-primary);
+  font-size: 20px;
+  font-weight: 700;
+  background: var(--xg-primary-soft);
+  border-radius: 10px;
+}
+
+.card-heading {
+  flex: 1;
   min-width: 0;
+}
+
+.name-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .ancestor-name {
-  min-width: 0;
-  overflow: hidden;
-  color: #31241c;
-  font-size: 18px;
-  font-weight: 800;
-  text-overflow: ellipsis;
+  color: var(--xg-ink);
+  font-size: var(--xg-fs-md);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.years-badge {
+  color: var(--xg-gold);
+  font-size: var(--xg-fs-xs);
+  font-weight: 600;
   white-space: nowrap;
 }
 
-.years {
-  flex: 0 0 auto;
-  color: #9f805b;
-  font-size: 12px;
-}
-
-.life-summary {
-  display: -webkit-box;
-  margin-top: 10px;
-  overflow: hidden;
-  color: #6f6256;
-  font-size: 13px;
-  line-height: 1.6;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-}
-
-.grave-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-top: 12px;
-  color: #9a8976;
-  font-size: 11px;
-}
-
-.grave-meta text {
+.location-line {
   display: block;
+  margin-top: 4px;
+  color: var(--xg-ink-3);
+  font-size: var(--xg-fs-xs);
   line-height: 1.45;
 }
 
-.card-actions {
+.life-summary {
+  margin-top: 12px;
+  color: var(--xg-ink-2);
+  font-size: var(--xg-fs-sm);
+  line-height: 1.65;
+}
+
+.tag-row {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 14px;
+  gap: 8px;
+  margin-top: 12px;
 }
 
-.sync-state {
-  flex: 1;
-  min-width: 0;
-  color: #91724b;
-  font-size: 12px;
+.meta-tag {
+  padding: 3px 10px;
+  color: var(--xg-ink-2);
+  font-size: var(--xg-fs-xs);
+  background: var(--xg-surface-muted);
+  border-radius: 6px;
 }
 
-.sync-state.localized {
-  color: #3d7c57;
+.meta-tag.gold {
+  color: var(--xg-gold);
+  background: var(--xg-gold-soft);
 }
 
-.sync-state.stale,
-.sync-state.failed {
-  color: #a34e2c;
+.card-footer {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px var(--xg-card-pad) 16px;
+  background: #faf7f1;
+  border-top: 1px solid var(--xg-border);
 }
 
-.sync-button {
-  flex: 0 1 146px;
-  width: 146px;
-  min-width: 118px;
-  height: 38px;
+.card-btn {
+  width: 100%;
+  height: var(--xg-btn-sm-h);
   margin: 0;
-  color: #fff8ed;
-  font-size: 12px;
-  background: #7a5635;
+  font-size: var(--xg-fs-sm);
+  border-radius: var(--xg-radius-sm);
+}
+
+.card-btn.primary {
+  color: var(--xg-white);
+  background: var(--xg-primary);
+}
+
+.card-btn.secondary {
+  color: var(--xg-primary);
+  background: var(--xg-surface);
+  border: 1px solid var(--xg-border-strong);
 }
 </style>

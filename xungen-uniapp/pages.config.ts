@@ -3,10 +3,10 @@ import { defineUniPages } from '@uni-helper/vite-plugin-uni-pages'
 export default defineUniPages({
   globalStyle: {
     navigationStyle: 'default',
-    navigationBarTitleText: '祖先在哪里',
-    navigationBarBackgroundColor: '#f8f3ea',
+    navigationBarTitleText: '寻根',
+    navigationBarBackgroundColor: '#F6F3EC',
     navigationBarTextStyle: 'black',
-    backgroundColor: '#f8f3ea',
+    backgroundColor: '#F6F3EC',
   },
   easycom: {
     autoscan: true,
@@ -16,12 +16,12 @@ export default defineUniPages({
     },
   },
   tabBar: {
-    color: '#8d8175',
-    selectedColor: '#7a5635',
-    backgroundColor: '#fffaf2',
+    color: '#8C847A',
+    selectedColor: '#2D5244',
+    backgroundColor: '#FFFDF9',
     borderStyle: 'black',
-    height: '52px',
-    fontSize: '11px',
+    height: '56px',
+    fontSize: '12px',
     iconWidth: '24px',
     spacing: '3px',
     list: [
@@ -29,13 +29,7 @@ export default defineUniPages({
         iconPath: 'static/tabbar/ancestral.png',
         selectedIconPath: 'static/tabbar/ancestralHL.png',
         pagePath: 'pages/index/index',
-        text: '祠堂',
-      },
-      {
-        iconPath: 'static/tabbar/family.png',
-        selectedIconPath: 'static/tabbar/familyHL.png',
-        pagePath: 'pages/family/manager',
-        text: '家族',
+        text: '寻根',
       },
       {
         iconPath: 'static/tabbar/graveAdd.png',
@@ -44,14 +38,14 @@ export default defineUniPages({
         text: '录入',
       },
       {
-        iconPath: 'static/tabbar/radar.png',
-        selectedIconPath: 'static/tabbar/radarHL.png',
-        pagePath: 'pages/grave/radar',
-        text: '雷达',
-      },
-      {
         iconPath: 'static/tabbar/family.png',
         selectedIconPath: 'static/tabbar/familyHL.png',
+        pagePath: 'pages/family/manager',
+        text: '家族',
+      },
+      {
+        iconPath: 'static/tabbar/mine.png',
+        selectedIconPath: 'static/tabbar/mineHL.png',
         pagePath: 'pages/user/profile',
         text: '我的',
       },
@@ -62,7 +56,7 @@ export default defineUniPages({
       path: 'pages/index/index',
       type: 'home',
       style: {
-        navigationBarTitleText: '数字祠堂',
+        navigationBarTitleText: '寻根',
       },
     },
     {
@@ -70,7 +64,7 @@ export default defineUniPages({
       type: 'page',
       style: {
         navigationStyle: 'custom',
-        navigationBarTitleText: '微信登录',
+        navigationBarTitleText: '登录 · 寻根',
       },
     },
     {
@@ -78,7 +72,7 @@ export default defineUniPages({
       type: 'page',
       needLogin: true,
       style: {
-        navigationBarTitleText: '家族圈共建',
+        navigationBarTitleText: '家族圈',
       },
     },
     {
@@ -86,7 +80,15 @@ export default defineUniPages({
       type: 'page',
       needLogin: true,
       style: {
-        navigationBarTitleText: '高精度墓地录入',
+        navigationBarTitleText: '录入先辈档案',
+      },
+    },
+    {
+      path: 'pages/grave/detail',
+      type: 'page',
+      needLogin: true,
+      style: {
+        navigationBarTitleText: '先辈档案',
       },
     },
     {
@@ -95,7 +97,7 @@ export default defineUniPages({
       needLogin: true,
       style: {
         navigationStyle: 'custom',
-        navigationBarTitleText: '寻墓雷达',
+        navigationBarTitleText: '寻路向导',
         disableScroll: true,
       },
     },

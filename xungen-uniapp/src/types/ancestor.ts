@@ -65,9 +65,11 @@ export interface GraveInfo {
 
 export interface GraveCheckin {
   id: string
+  userName?: string
   createdAt: string
   distanceMeter?: number
   note?: string
+  localOnly?: boolean
 }
 
 export interface Ancestor {
@@ -101,6 +103,24 @@ export interface CreateGravePayload {
   deathYear?: string
   grave: GraveInfo
   media: GraveMedia
+}
+
+export interface UpdateGravePayload {
+  ancestorId: string
+  familyId: string
+  ancestorName: string
+  lifeSummary: string
+  birthYear?: string
+  deathYear?: string
+  grave: GraveInfo
+  media: GraveMedia
+}
+
+export interface CreateCheckinPayload {
+  ancestorId: string
+  familyId: string
+  distanceMeter?: number
+  note?: string
 }
 
 export interface OssSignResult {

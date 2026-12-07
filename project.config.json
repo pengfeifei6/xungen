@@ -1,9 +1,9 @@
 {
   "description": "微信开发者工具根目录配置。请先在 HBuilderX 或 npm 中编译前端，再打开本目录或前端 dist/dev/mp-weixin 目录。",
-  "miniprogramRoot": "ppd-detection-uniapp/dist/dev/mp-weixin/",
+  "miniprogramRoot": "xungen-uniapp/dist/build/mp-weixin/",
   "compileType": "miniprogram",
   "appid": "wx2fac3d97e10ca675",
-  "projectname": "祖先在哪里",
+  "projectname": "寻根",
   "setting": {
     "urlCheck": false,
     "es6": true,
@@ -16,11 +16,11 @@
     "ignore": [
       {
         "type": "folder",
-        "value": "pdd-detection-backend"
+        "value": "xungen-backend"
       },
       {
         "type": "folder",
-        "value": "ppd-detection-uniapp/node_modules"
+        "value": "xungen-uniapp/node_modules"
       }
     ]
   }

@@ -1,9 +1,13 @@
 page {
   min-height: 100vh;
-  color: #30241c;
-  font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, sans-serif;
-  line-height: 1.5;
-  background: #f8f3ea;
+  color: #201c18;
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
+    sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+  background-color: #f6f3ec;
+  -webkit-font-smoothing: antialiased;
 }
 
 view,
@@ -11,7 +15,8 @@ text,
 button,
 input,
 textarea,
-image {
+image,
+scroll-view {
   box-sizing: border-box;
 }
 
@@ -26,11 +31,13 @@ button {
   align-items: center;
   justify-content: center;
   min-width: 0;
-  padding: 0 10px;
+  padding: 0 14px;
   overflow: hidden;
+  font-weight: 600;
   line-height: 1.25;
   text-align: center;
   white-space: normal;
+  transition: opacity 0.15s ease, transform 0.12s ease;
 }
 
 button::after {
@@ -38,11 +45,183 @@ button::after {
 }
 
 button[disabled] {
-  opacity: 0.58;
+  opacity: 0.48;
 }
 
 input,
 textarea {
   min-width: 0;
-  line-height: 1.4;
+  color: #201c18;
+  line-height: 1.45;
+}
+
+/* 全应用通用页面主题变量与全年龄关怀大字模式 */
+.xg-page {
+  --xg-bg: #f6f3ec;
+  --xg-surface: #fffdf9;
+  --xg-surface-muted: #f1ebe1;
+  --xg-surface-tint: #e8f0ec;
+  --xg-border: #e5ddd0;
+  --xg-border-strong: #d3c7b5;
+  --xg-primary: #2d5244;
+  --xg-primary-dark: #1f3c31;
+  --xg-primary-soft: #e5efe9;
+  --xg-seal: #a93f2e;
+  --xg-seal-soft: #f9eae7;
+  --xg-gold: #9b7034;
+  --xg-gold-soft: #f6ede0;
+  --xg-ink: #201c18;
+  --xg-ink-2: #574f46;
+  --xg-ink-3: #786f65;
+  --xg-white: #fffdf9;
+  --xg-shadow: 0 4px 16px rgba(42, 34, 24, 0.045);
+
+  /* 标准模式字号与触控尺寸 */
+  --xg-fs-xs: 13px;
+  --xg-fs-sm: 14px;
+  --xg-fs-base: 15px;
+  --xg-fs-md: 17px;
+  --xg-fs-lg: 20px;
+  --xg-fs-xl: 26px;
+  --xg-btn-h: 46px;
+  --xg-btn-sm-h: 38px;
+  --xg-input-h: 48px;
+  --xg-card-pad: 18px;
+  --xg-radius-sm: 10px;
+  --xg-radius: 14px;
+  --xg-radius-lg: 18px;
+
+  min-height: 100vh;
+  padding: 16px 16px calc(32px + env(safe-area-inset-bottom));
+  color: var(--xg-ink);
+  font-size: var(--xg-fs-base);
+  background: var(--xg-bg);
+}
+
+/* 关怀大字模式：适合长辈与户外强光阅读 */
+.xg-page.care-mode {
+  --xg-border: #d4c8b6;
+  --xg-ink-2: #3a342e;
+  --xg-ink-3: #574f46;
+
+  --xg-fs-xs: 16px;
+  --xg-fs-sm: 17px;
+  --xg-fs-base: 19px;
+  --xg-fs-md: 21px;
+  --xg-fs-lg: 24px;
+  --xg-fs-xl: 30px;
+  --xg-btn-h: 56px;
+  --xg-btn-sm-h: 46px;
+  --xg-input-h: 56px;
+  --xg-card-pad: 20px;
+}
+
+/* 共享语义卡片与按钮基础类 */
+.xg-card {
+  padding: var(--xg-card-pad);
+  background: var(--xg-surface);
+  border: 1px solid var(--xg-border);
+  border-radius: var(--xg-radius);
+  box-shadow: var(--xg-shadow);
+}
+
+.xg-btn-primary {
+  width: 100%;
+  height: var(--xg-btn-h);
+  margin: 0;
+  color: var(--xg-white);
+  font-size: var(--xg-fs-base);
+  font-weight: 600;
+  background: var(--xg-primary);
+  border-radius: var(--xg-radius-sm);
+}
+
+.xg-btn-secondary {
+  width: 100%;
+  height: var(--xg-btn-h);
+  margin: 0;
+  color: var(--xg-primary);
+  font-size: var(--xg-fs-base);
+  font-weight: 600;
+  background: var(--xg-primary-soft);
+  border-radius: var(--xg-radius-sm);
+}
+
+.xg-btn-outline {
+  width: 100%;
+  height: var(--xg-btn-h);
+  margin: 0;
+  color: var(--xg-ink-2);
+  font-size: var(--xg-fs-base);
+  font-weight: 600;
+  background: var(--xg-surface);
+  border: 1px solid var(--xg-border-strong);
+  border-radius: var(--xg-radius-sm);
+}
+
+.xg-btn-danger {
+  width: 100%;
+  height: var(--xg-btn-h);
+  margin: 0;
+  color: var(--xg-seal);
+  font-size: var(--xg-fs-base);
+  font-weight: 600;
+  background: var(--xg-seal-soft);
+  border: 1px solid rgba(169, 63, 46, 0.22);
+  border-radius: var(--xg-radius-sm);
+}
+
+.xg-input {
+  width: 100%;
+  height: var(--xg-input-h);
+  padding: 0 14px;
+  color: var(--xg-ink);
+  font-size: var(--xg-fs-base);
+  background: var(--xg-surface-muted);
+  border: 1px solid transparent;
+  border-radius: var(--xg-radius-sm);
+}
+
+.xg-textarea {
+  width: 100%;
+  min-height: 112px;
+  padding: 12px 14px;
+  color: var(--xg-ink);
+  font-size: var(--xg-fs-base);
+  line-height: 1.6;
+  background: var(--xg-surface-muted);
+  border: 1px solid transparent;
+  border-radius: var(--xg-radius-sm);
+}
+
+.xg-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--xg-white);
+  font-weight: 700;
+  background: var(--xg-seal);
+  border-radius: 8px;
+  letter-spacing: 1px;
+}
+
+.xg-care-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  height: 34px;
+  padding: 0 12px;
+  color: var(--xg-primary);
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--xg-surface);
+  border: 1px solid var(--xg-border-strong);
+  border-radius: 999px;
+}
+
+.xg-care-toggle.active {
+  color: var(--xg-white);
+  background: var(--xg-primary);
+  border-color: var(--xg-primary);
 }

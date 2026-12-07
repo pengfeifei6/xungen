@@ -43,3 +43,83 @@ func (ctl *GraveController) Create(c *gin.Context) {
 	}
 	response.Success(c, result)
 }
+
+func (ctl *GraveController) Update(c *gin.Context) {
+	var req dto.UpdateGraveRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Fail(c, 400, "参数错误")
+		return
+	}
+
+	result, err := ctl.graves.Update(middleware.UserID(c), req)
+	if err != nil {
+		writeError(c, err)
+		return
+	}
+	if ctl.audit != nil {
+		ctl.audit.Record(service.AuditEvent{
+			UserID:     middleware.UserID(c),
+			FamilyID:   result.FamilyID,
+			Action:     "grave.update",
+			EntityType: "ancestor",
+			EntityID:   result.ID,
+			RequestID:  middleware.GetRequestID(c),
+			IP:         c.ClientIP(),
+			UserAgent:  c.Request.UserAgent(),
+		})
+	}
+	response.Success(c, result)
+}
+
+func (ctl *GraveController) Delete(c *gin.Context) {
+	var req dto.DeleteGraveRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Fail(c, 400, "参数错误")
+		return
+	}
+
+	if err := ctl.graves.Delete(middleware.UserID(c), req); err != nil {
+		writeError(c, err)
+		return
+	}
+	if ctl.audit != nil {
+		ctl.audit.Record(service.AuditEvent{
+			UserID:     middleware.UserID(c),
+			FamilyID:   req.FamilyID,
+			Action:     "grave.delete",
+			EntityType: "ancestor",
+			EntityID:   req.AncestorID,
+			RequestID:  middleware.GetRequestID(c),
+			IP:         c.ClientIP(),
+			UserAgent:  c.Request.UserAgent(),
+		})
+	}
+	response.Success(c, gin.H{"deleted": true})
+}
+
+func (ctl *GraveController) Checkin(c *gin.Context) {
+	var req dto.CreateCheckinRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Fail(c, 400, "参数错误")
+		return
+	}
+
+	result, err := ctl.graves.Checkin(middleware.UserID(c), req)
+	if err != nil {
+		writeError(c, err)
+		return
+	}
+	if ctl.audit != nil {
+		ctl.audit.Record(service.AuditEvent{
+			UserID:     middleware.UserID(c),
+			FamilyID:   req.FamilyID,
+			Action:     "grave.checkin",
+			EntityType: "ancestor",
+			EntityID:   req.AncestorID,
+			RequestID:  middleware.GetRequestID(c),
+			IP:         c.ClientIP(),
+			UserAgent:  c.Request.UserAgent(),
+		})
+	}
+	response.Success(c, result)
+}

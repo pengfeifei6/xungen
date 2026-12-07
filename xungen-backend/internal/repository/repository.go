@@ -161,6 +161,8 @@ func (r *Repository) FindAncestorByClientRequestID(familyID string, userID uint6
 	var ancestor model.Ancestor
 	err := r.db.Preload("Grave").Preload("Media", func(db *gorm.DB) *gorm.DB {
 		return db.Order("sort_order ASC, id ASC")
+	}).Preload("Checkins", func(db *gorm.DB) *gorm.DB {
+		return db.Order("created_at DESC")
 	}).Where("family_id = ? AND created_by = ? AND client_request_id = ?", familyID, userID, clientRequestID).
 		First(&ancestor).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -198,6 +200,8 @@ func (r *Repository) FindAncestorByID(ancestorID string) (*model.Ancestor, error
 	var ancestor model.Ancestor
 	err := r.db.Preload("Grave").Preload("Media", func(db *gorm.DB) *gorm.DB {
 		return db.Order("sort_order ASC, id ASC")
+	}).Preload("Checkins", func(db *gorm.DB) *gorm.DB {
+		return db.Order("created_at DESC")
 	}).Where("id = ?", ancestorID).First(&ancestor).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, nil
@@ -209,10 +213,106 @@ func (r *Repository) ListAncestorsByFamily(familyID string) ([]model.Ancestor, e
 	var ancestors []model.Ancestor
 	err := r.db.Preload("Grave").Preload("Media", func(db *gorm.DB) *gorm.DB {
 		return db.Order("sort_order ASC, id ASC")
+	}).Preload("Checkins", func(db *gorm.DB) *gorm.DB {
+		return db.Order("created_at DESC")
 	}).Where("family_id = ?", familyID).
 		Order("updated_at DESC").
 		Find(&ancestors).Error
 	return ancestors, err
+}
+
+func (r *Repository) UpdateAncestorWithDetails(ancestor *model.Ancestor, grave *model.Grave, media []model.AncestorMedia) error {
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Model(&model.Ancestor{}).
+			Where("id = ? AND family_id = ?", ancestor.ID, ancestor.FamilyID).
+			Updates(map[string]any{
+				"name":         ancestor.Name,
+				"birth_year":   ancestor.BirthYear,
+				"death_year":   ancestor.DeathYear,
+				"life_summary": ancestor.LifeSummary,
+				"updated_at":   time.Now(),
+			}).Error; err != nil {
+			return err
+		}
+
+		if grave != nil {
+			var existingGrave model.Grave
+			err := tx.Where("ancestor_id = ?", ancestor.ID).First(&existingGrave).Error
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				grave.AncestorID = ancestor.ID
+				if err := tx.Create(grave).Error; err != nil {
+					return err
+				}
+			} else if err != nil {
+				return err
+			} else {
+				if err := tx.Model(&model.Grave{}).
+					Where("ancestor_id = ?", ancestor.ID).
+					Updates(map[string]any{
+						"latitude":   grave.Latitude,
+						"longitude":  grave.Longitude,
+						"altitude":   grave.Altitude,
+						"accuracy":   grave.Accuracy,
+						"address":    grave.Address,
+						"locked_at":  grave.LockedAt,
+						"updated_at": time.Now(),
+					}).Error; err != nil {
+					return err
+				}
+			}
+		}
+
+		if err := tx.Where("ancestor_id = ?", ancestor.ID).Delete(&model.AncestorMedia{}).Error; err != nil {
+			return err
+		}
+		for i := range media {
+			media[i].AncestorID = ancestor.ID
+		}
+		if len(media) > 0 {
+			if err := tx.Create(&media).Error; err != nil {
+				return err
+			}
+		}
+
+		return tx.Model(&model.Family{}).
+			Where("id = ?", ancestor.FamilyID).
+			Update("updated_at", time.Now()).Error
+	})
+}
+
+func (r *Repository) DeleteAncestorWithDetails(ancestorID string, familyID string) error {
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Where("ancestor_id = ?", ancestorID).Delete(&model.GraveCheckin{}).Error; err != nil {
+			return err
+		}
+		if err := tx.Where("ancestor_id = ?", ancestorID).Delete(&model.AncestorMedia{}).Error; err != nil {
+			return err
+		}
+		if err := tx.Where("ancestor_id = ?", ancestorID).Delete(&model.Grave{}).Error; err != nil {
+			return err
+		}
+		res := tx.Where("id = ? AND family_id = ?", ancestorID, familyID).Delete(&model.Ancestor{})
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected == 0 {
+			return gorm.ErrRecordNotFound
+		}
+		return tx.Model(&model.Family{}).
+			Where("id = ?", familyID).
+			Update("updated_at", time.Now()).Error
+	})
+}
+
+func (r *Repository) CreateGraveCheckin(checkin *model.GraveCheckin) error {
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(checkin).Error; err != nil {
+			return err
+		}
+		return tx.Model(&model.Family{}).
+			Where("id = ?", checkin.FamilyID).
+			Update("updated_at", time.Now()).Error
+	})
 }
 
 func (r *Repository) CreateOfflinePacket(packet *model.OfflinePacket) error {
@@ -243,6 +343,7 @@ func AutoMigrate(db *gorm.DB) error {
 		&model.Ancestor{},
 		&model.Grave{},
 		&model.AncestorMedia{},
+		&model.GraveCheckin{},
 		&model.OfflinePacket{},
 		&model.AuditLog{},
 	)

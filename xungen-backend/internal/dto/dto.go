@@ -88,16 +88,25 @@ type MediaDTO struct {
 	Voice  string   `json:"voice,omitempty"`
 }
 
+type GraveCheckinDTO struct {
+	ID            string `json:"id"`
+	UserName      string `json:"userName,omitempty"`
+	DistanceMeter *int   `json:"distanceMeter,omitempty"`
+	Note          string `json:"note,omitempty"`
+	CreatedAt     string `json:"createdAt"`
+}
+
 type AncestorDTO struct {
-	ID          string    `json:"id"`
-	FamilyID    string    `json:"familyId"`
-	Name        string    `json:"name"`
-	BirthYear   string    `json:"birthYear,omitempty"`
-	DeathYear   string    `json:"deathYear,omitempty"`
-	LifeSummary string    `json:"lifeSummary"`
-	Grave       *GraveDTO `json:"grave,omitempty"`
-	Media       MediaDTO  `json:"media"`
-	UpdatedAt   string    `json:"updatedAt,omitempty"`
+	ID          string            `json:"id"`
+	FamilyID    string            `json:"familyId"`
+	Name        string            `json:"name"`
+	BirthYear   string            `json:"birthYear,omitempty"`
+	DeathYear   string            `json:"deathYear,omitempty"`
+	LifeSummary string            `json:"lifeSummary"`
+	Grave       *GraveDTO         `json:"grave,omitempty"`
+	Media       MediaDTO          `json:"media"`
+	Checkins    []GraveCheckinDTO `json:"checkins,omitempty"`
+	UpdatedAt   string            `json:"updatedAt,omitempty"`
 }
 
 type CreateGraveRequest struct {
@@ -109,6 +118,29 @@ type CreateGraveRequest struct {
 	LifeSummary     string   `json:"lifeSummary"`
 	Grave           GraveDTO `json:"grave"`
 	Media           MediaDTO `json:"media"`
+}
+
+type UpdateGraveRequest struct {
+	AncestorID   string   `json:"ancestorId"`
+	FamilyID     string   `json:"familyId"`
+	AncestorName string   `json:"ancestorName"`
+	BirthYear    string   `json:"birthYear"`
+	DeathYear    string   `json:"deathYear"`
+	LifeSummary  string   `json:"lifeSummary"`
+	Grave        GraveDTO `json:"grave"`
+	Media        MediaDTO `json:"media"`
+}
+
+type DeleteGraveRequest struct {
+	AncestorID string `json:"ancestorId"`
+	FamilyID   string `json:"familyId"`
+}
+
+type CreateCheckinRequest struct {
+	AncestorID    string `json:"ancestorId"`
+	FamilyID      string `json:"familyId"`
+	DistanceMeter *int   `json:"distanceMeter,omitempty"`
+	Note          string `json:"note"`
 }
 
 type AuditLogDTO struct {
@@ -210,10 +242,16 @@ func AncestorFromModel(ancestor model.Ancestor) AncestorDTO {
 			Longitude: ancestor.Grave.Longitude,
 			Altitude:  ancestor.Grave.Altitude,
 			Accuracy:  ancestor.Grave.Accuracy,
+			Address:   ancestor.Grave.Address,
 		}
 		if ancestor.Grave.LockedAt != nil {
 			grave.LockedAt = FormatTime(*ancestor.Grave.LockedAt)
 		}
+	}
+
+	checkins := make([]GraveCheckinDTO, 0, len(ancestor.Checkins))
+	for _, item := range ancestor.Checkins {
+		checkins = append(checkins, GraveCheckinFromModel(item))
 	}
 
 	return AncestorDTO{
@@ -225,7 +263,18 @@ func AncestorFromModel(ancestor model.Ancestor) AncestorDTO {
 		LifeSummary: ancestor.LifeSummary,
 		Grave:       grave,
 		Media:       media,
+		Checkins:    checkins,
 		UpdatedAt:   FormatTime(ancestor.UpdatedAt),
+	}
+}
+
+func GraveCheckinFromModel(item model.GraveCheckin) GraveCheckinDTO {
+	return GraveCheckinDTO{
+		ID:            item.ID,
+		UserName:      item.UserName,
+		DistanceMeter: item.DistanceMeter,
+		Note:          item.Note,
+		CreatedAt:     FormatTime(item.CreatedAt),
 	}
 }
 

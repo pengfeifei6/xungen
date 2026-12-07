@@ -1,4 +1,4 @@
-import type { NetworkType, OfflineFamilyPacket, UserProfile } from '@/types/ancestor'
+import type { GraveCheckin, NetworkType, OfflineFamilyPacket, UserProfile } from '@/types/ancestor'
 
 export const STORAGE_KEYS = {
   USER_TOKEN: 'USER_TOKEN',
@@ -7,7 +7,9 @@ export const STORAGE_KEYS = {
   CURRENT_FAMILY_ID: 'CURRENT_FAMILY_ID',
   CURRENT_ANCESTOR_ID: 'CURRENT_ANCESTOR_ID',
   API_BASE_URL: 'API_BASE_URL',
+  CARE_MODE: 'XUNGEN_CARE_MODE',
   offlineFamilyData: (familyId: string) => `OFFLINE_FAMILY_DATA_${familyId}`,
+  localCheckins: (ancestorId: string) => `XUNGEN_CHECKINS_${ancestorId}`,
 }
 
 export const storage = {
@@ -61,6 +63,14 @@ export const storage = {
     storage.set(STORAGE_KEYS.API_BASE_URL, baseUrl)
   },
 
+  getCareMode() {
+    return Boolean(storage.get<boolean>(STORAGE_KEYS.CARE_MODE, false))
+  },
+
+  setCareMode(enabled: boolean) {
+    storage.set(STORAGE_KEYS.CARE_MODE, enabled)
+  },
+
   getNetworkType() {
     return storage.get<NetworkType>(STORAGE_KEYS.NETWORK_TYPE, 'unknown') || 'unknown'
   },
@@ -91,5 +101,13 @@ export const storage = {
 
   setOfflinePacket(familyId: string, packet: OfflineFamilyPacket) {
     storage.set(STORAGE_KEYS.offlineFamilyData(familyId), packet)
+  },
+
+  getLocalCheckins(ancestorId: string): GraveCheckin[] {
+    return storage.get<GraveCheckin[]>(STORAGE_KEYS.localCheckins(ancestorId), []) || []
+  },
+
+  setLocalCheckins(ancestorId: string, checkins: GraveCheckin[]) {
+    storage.set(STORAGE_KEYS.localCheckins(ancestorId), checkins)
   },
 }

@@ -1,7 +1,7 @@
 {
-  "name": "祖先在哪里",
+  "name": "寻根",
   "appid": "__UNI__F9333D7",
-  "description": "",
+  "description": "寻根 · 家族数字祠堂与山林墓地离线寻路助手",
   "versionName": "1.0.0",
   "versionCode": "100",
   "transformPx": false,
@@ -33,7 +33,7 @@
     "usingComponents": true,
     "permission": {
       "scope.userLocation": {
-        "desc": "用于锁定墓地坐标和离线寻墓雷达距离计算"
+        "desc": "用于记录先辈墓地位置与山林离线寻路"
       }
     },
     "requiredPrivateInfos": [

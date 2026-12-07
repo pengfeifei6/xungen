@@ -1,6 +1,6 @@
 <template>
   <image
-    v-if="src"
+    v-if="src && opacity > 0"
     class="ar-compare-layer"
     :src="src"
     mode="aspectFill"
@@ -15,7 +15,7 @@ withDefaults(
     opacity?: number
   }>(),
   {
-    opacity: 0.4,
+    opacity: 0.35,
   },
 )
 </script>
@@ -29,5 +29,6 @@ withDefaults(
   width: 100vw;
   height: 100vh;
   pointer-events: none;
+  transition: opacity 0.15s ease;
 }
 </style>

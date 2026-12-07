@@ -1,47 +1,91 @@
 <template>
-  <view class="login-page">
-    <view class="brand-block">
-      <text class="seal">祖</text>
-      <text class="title">祖先在哪里</text>
-      <text class="subtitle">把家族记忆带进山里，也把回家的路带回来。</text>
+  <view
+    class="xg-page login-page"
+    :class="{ 'care-mode': uiStore.careMode }"
+    :style="{ paddingTop: `${topInset}px` }"
+  >
+    <view class="top-utility">
+      <view
+        class="xg-care-toggle"
+        :class="{ active: uiStore.careMode }"
+        @click="uiStore.toggleCareMode(true)"
+      >
+        {{ uiStore.careMode ? '标准字' : '大字版' }}
+      </view>
     </view>
 
-    <view class="panel">
-      <view class="mode-switch">
-        <button class="mode-button" :class="{ active: mode === 'wechat' }" @click="mode = 'wechat'">
-          微信登录
-        </button>
-        <button class="mode-button" :class="{ active: mode === 'password' }" @click="mode = 'password'">
-          账号登录
-        </button>
+    <!-- 素雅中式品牌印章区 -->
+    <view class="brand-section">
+      <view class="seal-frame">
+        <view class="seal-inner">寻根</view>
+      </view>
+      <text class="brand-title">寻 根</text>
+      <text class="brand-tagline">记下先辈长眠处，无论走多远都能找到归途</text>
+      <view class="value-pills">
+        <text class="value-pill">家族共建</text>
+        <text class="value-dot">·</text>
+        <text class="value-pill">离线寻路</text>
+        <text class="value-dot">·</text>
+        <text class="value-pill">记忆长存</text>
+      </view>
+    </view>
+
+    <!-- 主登录卡片 -->
+    <view class="xg-card main-card">
+      <text class="panel-title">微信安全登录</text>
+      <text class="panel-desc">
+        登录后即可加入家族圈、查看先辈档案并下载进山离线寻根包。
+      </text>
+
+      <button
+        class="xg-btn-primary login-cta"
+        :loading="loading && activeMethod === 'wechat'"
+        :disabled="loading"
+        @click="handleWechatLogin"
+      >
+        微信一键登录
+      </button>
+
+      <button class="xg-btn-outline guest-cta" @click="backHome">
+        暂不登录，先看看首页
+      </button>
+    </view>
+
+    <!-- 折叠式测试与联调工具：不干扰普通家人，保留完整本地联调能力 -->
+    <view class="dev-wrap">
+      <view class="dev-toggle" @click="showDevPanel = !showDevPanel">
+        <text>管理员账号登录与接口联调 {{ showDevPanel ? '▴' : '▾' }}</text>
       </view>
 
-      <view class="api-row">
-        <input v-model="apiBaseUrl" class="input" placeholder="接口地址，如 http://192.168.1.23:8000" />
-        <button class="save-api-button" @click="saveApiBaseUrl">保存</button>
-      </view>
-      <button class="check-api-button" :loading="checkingApi" @click="checkApi">检测接口</button>
-
-      <template v-if="mode === 'wechat'">
-        <text class="panel-title">微信安全授权</text>
-        <text class="panel-desc">登录后可同步家族圈、下载离线寻根包，并在断网环境下继续寻墓。</text>
-
-        <button class="wechat-button" :loading="loading" :disabled="loading" @click="handleWechatLogin">
-          微信一键安全授权登录
+      <view v-if="showDevPanel" class="xg-card dev-panel">
+        <text class="dev-heading">接口地址配置</text>
+        <view class="api-row">
+          <input
+            v-model="apiBaseUrl"
+            class="xg-input"
+            placeholder="例如 http://192.168.1.23:8000"
+          />
+          <button class="save-api-btn" @click="saveApiBaseUrl(true)">保存</button>
+        </view>
+        <button class="xg-btn-secondary mt-10" :loading="checkingApi" @click="checkApi">
+          检测后端接口状态
         </button>
-      </template>
 
-      <template v-else>
-        <text class="panel-title">管理员测试登录</text>
-        <text class="panel-desc">本地联调默认账号 admin，密码 admin123456，可在后端 .env 中修改。</text>
-        <input v-model="passwordForm.username" class="input" placeholder="用户名" />
-        <input v-model="passwordForm.password" class="input" password placeholder="密码" />
-        <button class="wechat-button" :loading="loading" :disabled="loading" @click="handlePasswordLogin">
+        <view class="dev-divider" />
+
+        <text class="dev-heading">管理员账号测试登录</text>
+        <text class="dev-hint">本地联调默认账号 admin，密码 admin123456。</text>
+        <input v-model="passwordForm.username" class="xg-input mt-10" placeholder="用户名" />
+        <input v-model="passwordForm.password" class="xg-input mt-10" password placeholder="密码" />
+        <button
+          class="xg-btn-primary mt-12"
+          :loading="loading && activeMethod === 'password'"
+          :disabled="loading"
+          @click="handlePasswordLogin"
+        >
           账号密码登录
         </button>
-      </template>
-
-      <button class="ghost-button" @click="backHome">暂不登录，浏览首页</button>
+      </view>
     </view>
   </view>
 </template>
@@ -49,15 +93,20 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
+import { useUiStore } from '@/store/ui'
 import { useUserStore } from '@/store/user'
 import { checkApiReady, getApiBaseUrl, normalizeBaseUrl } from '@/utils/request'
 import { storage } from '@/utils/storage'
 
 const userStore = useUserStore()
+const uiStore = useUiStore()
+
 const loading = ref(false)
+const activeMethod = ref<'wechat' | 'password'>('wechat')
 const checkingApi = ref(false)
+const showDevPanel = ref(false)
+const topInset = ref(48)
 const redirect = ref('/pages/index/index')
-const mode = ref<'wechat' | 'password'>('wechat')
 const apiBaseUrl = ref(getApiBaseUrl())
 const passwordForm = reactive({
   username: 'admin',
@@ -65,6 +114,17 @@ const passwordForm = reactive({
 })
 
 onLoad((options) => {
+  try {
+    const menuRect = uni.getMenuButtonBoundingClientRect?.()
+    if (menuRect?.top) {
+      topInset.value = menuRect.top
+    } else {
+      const sys = uni.getSystemInfoSync()
+      topInset.value = (sys.statusBarHeight || 24) + 12
+    }
+  } catch {
+    topInset.value = 48
+  }
   if (options?.redirect) {
     redirect.value = decodeURIComponent(String(options.redirect))
   }
@@ -75,9 +135,8 @@ const goAfterLogin = () => {
   const path = url.split('?')[0]
   const tabBarPaths = [
     '/pages/index/index',
-    '/pages/family/manager',
     '/pages/grave/add',
-    '/pages/grave/radar',
+    '/pages/family/manager',
     '/pages/user/profile',
   ]
 
@@ -99,6 +158,7 @@ const handleWechatLogin = async () => {
   }
 
   loading.value = true
+  activeMethod.value = 'wechat'
   try {
     saveApiBaseUrl(false)
     await userStore.loginWithWechat()
@@ -109,7 +169,7 @@ const handleWechatLogin = async () => {
     goAfterLogin()
   } catch (error: any) {
     uni.showToast({
-      title: error?.message || '登录失败，请重试',
+      title: error?.message || '登录失败，请稍后重试',
       icon: 'none',
     })
   } finally {
@@ -130,6 +190,7 @@ const handlePasswordLogin = async () => {
   }
 
   loading.value = true
+  activeMethod.value = 'password'
   try {
     saveApiBaseUrl(false)
     await userStore.loginWithPassword(passwordForm)
@@ -169,7 +230,7 @@ const checkApi = async () => {
   try {
     const status = await checkApiReady()
     uni.showModal({
-      title: '接口正常',
+      title: '接口连接正常',
       content: `环境：${status.env || '--'}\n数据库：${status.dbDriver || '--'}\n存储：${status.storageDriver || '--'}\n微信Mock：${status.wxLoginMock ? '开启' : '关闭'}\n管理员登录：${status.adminPasswordLoginOpen ? '已开启' : '已关闭'}`,
       showCancel: false,
     })
@@ -193,63 +254,79 @@ const backHome = () => {
 
 <style lang="scss" scoped>
 .login-page {
-  min-height: 100vh;
-  padding: 48px 18px 30px;
-  background:
-    linear-gradient(180deg, rgba(238, 244, 238, 0.96), rgba(248, 243, 234, 0.94) 48%, rgba(239, 229, 209, 0.96)),
-    #f8f3ea;
-  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding-top: calc(48px + env(safe-area-inset-top));
 }
 
-.brand-block {
+.top-utility {
+  display: flex;
+  justify-content: flex-start;
+  margin-bottom: 12px;
+}
+
+.brand-section {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding-top: 24px;
+  padding: 20px 12px 28px;
   text-align: center;
 }
 
-.seal {
+.seal-frame {
+  padding: 4px;
+  background: var(--xg-surface);
+  border: 1.5px solid rgba(169, 63, 46, 0.45);
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(169, 63, 46, 0.12);
+}
+
+.seal-inner {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 72px;
-  height: 72px;
-  color: #fff8ed;
-  font-size: 36px;
+  width: 68px;
+  height: 68px;
+  color: #fffdf9;
+  font-size: 24px;
   font-weight: 700;
-  line-height: 72px;
-  background: #8e3d24;
-  border: 4px solid #d8bb84;
-  border-radius: 8px;
-  box-sizing: border-box;
+  letter-spacing: 2px;
+  background: var(--xg-seal);
+  border-radius: 10px;
 }
 
-.title {
-  margin-top: 22px;
-  color: #35261d;
-  font-size: 28px;
+.brand-title {
+  margin-top: 18px;
+  color: var(--xg-ink);
+  font-size: 30px;
   font-weight: 700;
-  line-height: 1.25;
+  letter-spacing: 6px;
 }
 
-.subtitle {
-  width: 100%;
-  max-width: 280px;
-  margin-top: 12px;
-  color: #7a6a5a;
-  font-size: 14px;
-  line-height: 1.7;
+.brand-tagline {
+  max-width: 290px;
+  margin-top: 10px;
+  color: var(--xg-ink-2);
+  font-size: var(--xg-fs-sm);
+  line-height: 1.65;
 }
 
-.panel {
-  margin-top: 38px;
-  padding: 18px;
-  overflow: hidden;
-  background: rgba(255, 252, 246, 0.92);
-  border: 1px solid rgba(128, 91, 54, 0.16);
-  border-radius: 8px;
-  box-shadow: 0 14px 32px rgba(92, 66, 40, 0.08);
+.value-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  color: var(--xg-primary);
+  font-size: var(--xg-fs-xs);
+  font-weight: 600;
+}
+
+.value-dot {
+  color: var(--xg-border-strong);
+}
+
+.main-card {
+  padding: 22px 20px;
 }
 
 .panel-title,
@@ -257,110 +334,93 @@ const backHome = () => {
   display: block;
 }
 
-.mode-switch {
-  display: flex;
-  gap: 8px;
-  padding: 4px;
-  margin-bottom: 18px;
-  background: #f7eddc;
-  border-radius: 8px;
+.panel-title {
+  color: var(--xg-ink);
+  font-size: var(--xg-fs-lg);
+  font-weight: 700;
 }
 
-.mode-button {
-  flex: 1;
-  min-width: 0;
-  height: 36px;
-  margin: 0;
-  color: #7a5635;
-  font-size: 13px;
-  background: transparent;
-  border-radius: 6px;
+.panel-desc {
+  margin-top: 8px;
+  color: var(--xg-ink-2);
+  font-size: var(--xg-fs-sm);
+  line-height: 1.65;
 }
 
-.mode-button.active {
-  color: #fff8ed;
-  background: #7a5635;
+.login-cta {
+  height: 50px;
+  margin-top: 20px;
+  font-size: var(--xg-fs-md);
+}
+
+.guest-cta {
+  margin-top: 12px;
+}
+
+.dev-wrap {
+  margin-top: 22px;
+}
+
+.dev-toggle {
+  padding: 10px 0;
+  color: var(--xg-ink-3);
+  font-size: var(--xg-fs-xs);
+  text-align: center;
+}
+
+.dev-panel {
+  margin-top: 8px;
+}
+
+.dev-heading,
+.dev-hint {
+  display: block;
+}
+
+.dev-heading {
+  color: var(--xg-ink);
+  font-size: var(--xg-fs-base);
+  font-weight: 700;
+}
+
+.dev-hint {
+  margin-top: 4px;
+  color: var(--xg-ink-3);
+  font-size: var(--xg-fs-xs);
 }
 
 .api-row {
   display: flex;
   align-items: stretch;
   gap: 8px;
-  margin-bottom: 18px;
-}
-
-.panel-title {
-  color: #38281e;
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1.35;
-}
-
-.panel-desc {
   margin-top: 10px;
-  color: #826f5d;
-  font-size: 13px;
-  line-height: 1.7;
 }
 
-.wechat-button,
-.ghost-button {
-  width: 100%;
-  height: 48px;
-  margin-top: 22px;
-  border-radius: 8px;
-  font-size: 15px;
-  line-height: 1.3;
-}
-
-.input {
-  width: 100%;
-  height: 44px;
-  margin-top: 12px;
-  padding: 0 12px;
-  color: #35261d;
-  font-size: 14px;
-  background: #f7eddc;
-  border-radius: 8px;
-  box-sizing: border-box;
-}
-
-.api-row .input {
+.api-row .xg-input {
   flex: 1;
-  min-width: 0;
-  margin-top: 0;
 }
 
-.save-api-button {
-  flex: 0 0 64px;
-  height: 44px;
+.save-api-btn {
+  flex: 0 0 72px;
+  height: var(--xg-input-h);
   margin: 0;
-  color: #7a5635;
-  font-size: 13px;
-  background: #efe0c6;
-  border-radius: 8px;
+  color: var(--xg-white);
+  font-size: var(--xg-fs-sm);
+  background: var(--xg-primary);
+  border-radius: var(--xg-radius-sm);
 }
 
-.check-api-button {
-  width: 100%;
-  height: 40px;
-  margin: -6px 0 18px;
-  color: #7a5635;
-  font-size: 13px;
-  background: transparent;
-  border: 1px solid rgba(122, 86, 53, 0.18);
-  border-radius: 8px;
+.dev-divider {
+  height: 1px;
+  margin: 18px 0 16px;
+  background: var(--xg-border);
 }
 
-.wechat-button {
-  color: #fff8ed;
-  background: #7a5635;
+.mt-10 {
+  margin-top: 10px;
 }
 
-.ghost-button {
+.mt-12 {
   margin-top: 12px;
-  color: #7a5635;
-  background: transparent;
-  border: 1px solid rgba(122, 86, 53, 0.22);
 }
 </style>

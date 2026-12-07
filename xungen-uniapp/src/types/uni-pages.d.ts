@@ -8,13 +8,14 @@ interface NavigateToOptions {
        "/pages/auth/login" |
        "/pages/family/manager" |
        "/pages/grave/add" |
+       "/pages/grave/detail" |
        "/pages/grave/radar" |
        "/pages/user/profile";
 }
 interface RedirectToOptions extends NavigateToOptions {}
 
 interface SwitchTabOptions {
-  url: "/pages/index/index" | "/pages/family/manager" | "/pages/grave/add" | "/pages/grave/radar" | "/pages/user/profile"
+  url: "/pages/index/index" | "/pages/grave/add" | "/pages/family/manager" | "/pages/user/profile"
 }
 
 type ReLaunchOptions = NavigateToOptions | SwitchTabOptions;

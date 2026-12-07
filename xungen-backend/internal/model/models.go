@@ -49,6 +49,7 @@ type Ancestor struct {
 	UpdatedAt       time.Time
 	Grave           *Grave          `gorm:"foreignKey:AncestorID"`
 	Media           []AncestorMedia `gorm:"foreignKey:AncestorID"`
+	Checkins        []GraveCheckin  `gorm:"foreignKey:AncestorID"`
 }
 
 type Grave struct {
@@ -58,9 +59,21 @@ type Grave struct {
 	Longitude  float64 `gorm:"not null"`
 	Altitude   *float64
 	Accuracy   *float64
+	Address    string `gorm:"size:255"`
 	LockedAt   *time.Time
 	CreatedAt  time.Time
 	UpdatedAt  time.Time
+}
+
+type GraveCheckin struct {
+	ID            string `gorm:"primaryKey;size:36"`
+	AncestorID    string `gorm:"size:36;not null;index"`
+	FamilyID      string `gorm:"size:36;not null;index"`
+	UserID        uint64 `gorm:"not null;index"`
+	UserName      string `gorm:"size:80"`
+	DistanceMeter *int
+	Note          string `gorm:"type:text"`
+	CreatedAt     time.Time
 }
 
 type AncestorMedia struct {

@@ -88,6 +88,9 @@ func registerV1(v1 *gin.RouterGroup, tokens *auth.TokenManager, controllers Cont
 	protected.GET("/family/offline-packet", controllers.Family.OfflinePacket)
 	protected.POST("/grave/create", controllers.Grave.Create)
 	protected.POST("/grave", controllers.Grave.Create)
+	protected.POST("/grave/update", controllers.Grave.Update)
+	protected.POST("/grave/delete", controllers.Grave.Delete)
+	protected.POST("/grave/checkin", controllers.Grave.Checkin)
 	protected.POST("/oss/sign", controllers.Storage.Sign)
 	protected.POST("/user/profile", controllers.Auth.UpdateProfile)
 }
