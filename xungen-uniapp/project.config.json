@@ -1,0 +1,18 @@
+{
+  "description": "微信开发者工具项目配置。开发调试请先执行 npm run dev:mp-weixin 或 HBuilderX 运行到微信小程序；若仍提示 app.json 不存在，请直接打开 dist/dev/mp-weixin 目录。",
+  "miniprogramRoot": "dist/dev/mp-weixin/",
+  "compileType": "miniprogram",
+  "appid": "wx2fac3d97e10ca675",
+  "projectname": "祖先在哪里",
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "postcss": false,
+    "minified": false,
+    "newFeature": true,
+    "bigPackageSizeSupport": true
+  },
+  "packOptions": {
+    "ignore": []
+  }
+}

@@ -1,0 +1,18 @@
+# Local secrets and environment configuration
+**/.env
+**/.env.*
+!**/.env.example
+
+# Dependencies and generated output
+**/node_modules/
+**/dist/
+**/build/
+**/logs/
+**/tmp/
+**/storage/uploads/
+
+# Local databases and logs
+**/data/
+*.db
+*.sqlite*
+*.log
